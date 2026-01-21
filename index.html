@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة التأجير والديون</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        /* Tabs Styling */
+        .tabs {
+            display: flex;
+            background: var(--primary-color);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            color: #ecf0f1;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: 'Cairo', sans-serif;
+            transition: 0.3s;
+            border-bottom: 4px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .tab-btn.active {
+            background-color: rgba(255,255,255,0.2);
+            border-bottom-color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        /* Content Styling */
+        .tab-content {
+            display: none;
+            padding: 25px;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* Beautiful Inputs */
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-size: 16px;
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f3f5;
+            transition: 0.3s;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            background-color: #fff;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(39, 174, 96, 0.2);
+        }
+
+        button.action-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-family: 'Cairo', sans-serif;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        button.action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        /* Table Styling */
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* Utility Buttons */
+        .btn-sm {
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 2px;
+            font-family: 'Cairo', sans-serif;
+        }
+        .btn-edit { background-color: #f39c12; }
+        .btn-delete { background-color: #e74c3c; }
+        .btn-stop { background-color: #34495e; }
+        .btn-print { background-color: #3498db; }
+
+        /* Alerts */
+        .alert-overdue {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 5px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 12px;
+            margin-top: 5px;
+            display: block;
+        }
+        
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('customers')">1. العملاء</button>
+        <button class="tab-btn" onclick="openTab('sales')">2. قسم البيع/التأجير</button>
+        <button class="tab-btn" onclick="openTab('products')">3. السلع</button>
+        <button class="tab-btn" onclick="openTab('records')">السجل</button>
+    </div>
+
+    <div id="customers" class="tab-content active">
+        <h2>إدارة العملاء</h2>
+        <div class="form-group">
+            <label>اسم الشخص:</label>
+            <input type="text" id="custName" placeholder="أدخل الاسم">
+        </div>
+        <div class="form-group">
+            <label>رقم الواتساب:</label>
+            <input type="tel" id="custPhone" placeholder="مثال: 07xxxxxxxx">
+        </div>
+        <button class="action-btn" onclick="saveCustomer()">حفظ العميل</button>
+
+        <h3 style="margin-top: 20px;">قائمة العملاء:</h3>
+        <div id="customerListDisplay"></div>
+    </div>
+
+    <div id="sales" class="tab-content">
+        <h2>تسجيل عملية جديدة</h2>
+        
+        <div class="form-group">
+            <label>اختر العميل (سيملأ البيانات تلقائياً):</label>
+            <select id="saleCustomer">
+                <option value="">-- اختر العميل --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>السلعة:</label>
+            <select id="saleProduct" onchange="updatePrice()">
+                <option value="">-- اختر السلعة --</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex:1">
+                <label>العدد:</label>
+                <input type="number" id="saleQty" value="1" min="1" oninput="calculateRemaining()">
+            </div>
+            <div class="form-group" style="flex:1">
+                <label>سعر اليوم (دينار):</label>
+                <input type="text" id="salePrice" placeholder="0" oninput="formatInputCurrency(this); calculateRemaining()">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>مدة التأجير (أيام):</label>
+            <input type="number" id="saleDays" placeholder="عدد الأيام المتفق عليها">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex:1">
+                <label>الواصل (دينار):</label>
+                <input type="text" id="salePaid" placeholder="0" oninput="formatInputCurrency(this); calculateRemaining()">
+            </div>
+            <div class="form-group" style="flex:1">
+                <label>الباقي (تلقائي):</label>
+                <input type="text" id="saleRemaining" readonly style="background-color: #e9ecef;">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>تاريخ البدء:</label>
+            <input type="date" id="saleDate">
+        </div>
+
+        <button class="action-btn" onclick="saveSale()">حفظ العملية</button>
+    </div>
+
+    <div id="products" class="tab-content">
+        <h2>إدارة السلع</h2>
+        <div class="form-group">
+            <label>اسم السلعة:</label>
+            <input type="text" id="prodName">
+        </div>
+        <div class="form-group">
+            <label>السعر الافتراضي (دينار):</label>
+            <input type="text" id="prodPrice" oninput="formatInputCurrency(this)">
+        </div>
+        <button class="action-btn" onclick="saveProduct()">إضافة السلعة</button>
+        
+        <h3 style="margin-top: 20px;">السلع المضافة:</h3>
+        <div id="productListDisplay"></div>
+    </div>
+
+    <div id="records" class="tab-content">
+        <h2>سجل العمليات</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>العميل</th>
+                        <th>السلعة</th>
+                        <th>الحالة / الأيام</th>
+                        <th>الحساب الحالي</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="printArea" style="display:none;"></div>
+
+<script>
+    // --- دوال مساعدة للتنسيق ---
+    function formatCurrency(num) {
+        return Number(num).toLocaleString('en-IQ') + ' د.ع';
+    }
+
+    function removeCommas(str) {
+        return str.replace(/,/g, '');
+    }
+
+    function formatInputCurrency(input) {
+        let value = input.value.replace(/,/g, '');
+        if (!isNaN(value) && value !== '') {
+            input.value = Number(value).toLocaleString('en-US');
+        }
+    }
+
+    // --- تهيئة البيانات ---
+    let customers = JSON.parse(localStorage.getItem('customers')) || [];
+    let products = JSON.parse(localStorage.getItem('products')) || [];
+    let sales = JSON.parse(localStorage.getItem('sales')) || [];
+
+    window.onload = function() {
+        document.getElementById('saleDate').valueAsDate = new Date();
+        updateDropdowns();
+        renderCustomerList();
+        renderProductList();
+        renderRecords();
+    };
+
+    function openTab(tabName) {
+        const contents = document.querySelectorAll('.tab-content');
+        contents.forEach(c => c.classList.remove('active'));
+        const buttons = document.querySelectorAll('.tab-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+        document.getElementById(tabName).classList.add('active');
+        const btnIndex = ['customers', 'sales', 'products', 'records'].indexOf(tabName);
+        if(btnIndex !== -1) buttons[btnIndex].classList.add('active');
+    }
+
+    // --- إدارة العملاء ---
+    function saveCustomer() {
+        const name = document.getElementById('custName').value;
+        const phone = document.getElementById('custPhone').value;
+        if (name === '') return alert('الاسم مطلوب');
+
+        const newCustomer = { id: Date.now(), name: name, phone: phone };
+        customers.push(newCustomer);
+        localStorage.setItem('customers', JSON.stringify(customers));
+        
+        document.getElementById('custName').value = '';
+        document.getElementById('custPhone').value = '';
+        updateDropdowns();
+        renderCustomerList();
+        
+        // الانتقال للبيع
+        openTab('sales');
+        document.getElementById('saleCustomer').value = newCustomer.id;
+    }
+
+    function deleteCustomer(id) {
+        if(confirm('هل أنت متأكد من حذف هذا العميل؟')) {
+            customers = customers.filter(c => c.id !== id);
+            localStorage.setItem('customers', JSON.stringify(customers));
+            renderCustomerList();
+            updateDropdowns();
+        }
+    }
+
+    function renderCustomerList() {
+        const list = document.getElementById('customerListDisplay');
+        list.innerHTML = '';
+        customers.forEach(c => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <span>${c.name} - ${c.phone}</span>
+                <button class="btn-sm btn-delete" onclick="deleteCustomer(${c.id})">حذف</button>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    // --- إدارة السلع ---
+    function saveProduct() {
+        const name = document.getElementById('prodName').value;
+        const price = removeCommas(document.getElementById('prodPrice').value);
+        if (name === '') return alert('اسم السلعة مطلوب');
+
+        const newProduct = { id: Date.now(), name: name, price: price };
+        products.push(newProduct);
+        localStorage.setItem('products', JSON.stringify(products));
+
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodPrice').value = '';
+        updateDropdowns();
+        renderProductList();
+    }
+
+    function deleteProduct(id) {
+        if(confirm('حذف السلعة؟')) {
+            products = products.filter(p => p.id !== id);
+            localStorage.setItem('products', JSON.stringify(products));
+            renderProductList();
+            updateDropdowns();
+        }
+    }
+
+    function renderProductList() {
+        const list = document.getElementById('productListDisplay');
+        list.innerHTML = '';
+        products.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <span>${p.name} - ${formatCurrency(p.price)}</span>
+                <div>
+                    <button class="btn-sm btn-edit" onclick="editProduct(${p.id})">تعديل</button>
+                    <button class="btn-sm btn-delete" onclick="deleteProduct(${p.id})">حذف</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function editProduct(id) {
+        const p = products.find(x => x.id === id);
+        const newName = prompt('تعديل الاسم:', p.name);
+        const newPrice = prompt('تعديل السعر:', p.price);
+        if(newName && newPrice) {
+            p.name = newName;
+            p.price = newPrice;
+            localStorage.setItem('products', JSON.stringify(products));
+            renderProductList();
+            updateDropdowns();
+        }
+    }
+
+    // --- إدارة البيع/التأجير ---
+    function updateDropdowns() {
+        const custSelect = document.getElementById('saleCustomer');
+        const prodSelect = document.getElementById('saleProduct');
+        
+        custSelect.innerHTML = '<option value="">-- اختر العميل --</option>';
+        customers.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.name;
+            custSelect.appendChild(opt);
+        });
+
+        prodSelect.innerHTML = '<option value="">-- اختر السلعة --</option>';
+        products.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.name;
+            opt.dataset.price = p.price;
+            prodSelect.appendChild(opt);
+        });
+    }
+
+    function updatePrice() {
+        const prodSelect = document.getElementById('saleProduct');
+        const selected = prodSelect.options[prodSelect.selectedIndex];
+        if (selected.dataset.price) {
+            const priceInput = document.getElementById('salePrice');
+            priceInput.value = Number(selected.dataset.price).toLocaleString('en-US');
+            calculateRemaining();
+        }
+    }
+
+    function calculateRemaining() {
+        const qty = document.getElementById('saleQty').value || 0;
+        const price = removeCommas(document.getElementById('salePrice').value) || 0;
+        // هنا نحسب مبدئياً لليوم الواحد لغرض العرض، ولكن السعر الحقيقي يتراكم يومياً في السجل
+        // لكن لحساب "الواصل" سنفترض أنه دفعة أولى
+        // إذا كان بيع (ليس تأجير) المعادلة تختلف. سأفترض هنا أنه "تأجير" وندفع مقدم
+        const paid = removeCommas(document.getElementById('salePaid').value) || 0;
+        
+        // المعادلة هنا للعرض فقط، الحساب الحقيقي في السجل
+        const remainingInput = document.getElementById('saleRemaining');
+        remainingInput.value = (0 - paid).toLocaleString('en-US'); // يظهر بالسالب لأن المبلغ النهائي غير معروف بعد
+    }
+
+    function saveSale() {
+        const custId = document.getElementById('saleCustomer').value;
+        const prodId = document.getElementById('saleProduct').value;
+        const qty = document.getElementById('saleQty').value;
+        const pricePerDay = removeCommas(document.getElementById('salePrice').value);
+        const agreedDays = document.getElementById('saleDays').value;
+        const paid = removeCommas(document.getElementById('salePaid').value) || 0;
+        const date = document.getElementById('saleDate').value;
+
+        if (!custId || !prodId || !qty || !pricePerDay || !agreedDays || !date) {
+            return alert('أكمل البيانات');
+        }
+
+        const custObj = customers.find(c => c.id == custId);
+        const prodObj = products.find(p => p.id == prodId);
+
+        const newSale = {
+            id: Date.now(),
+            custId: custId,
+            customerName: custObj.name,
+            productName: prodObj.name,
+            qty: qty,
+            pricePerDay: pricePerDay,
+            agreedDays: agreedDays,
+            paid: paid,
+            startDate: date,
+            isActive: true, // العداد يعمل
+            stopDate: null // تاريخ الإيقاف
+        };
+
+        sales.push(newSale);
+        localStorage.setItem('sales', JSON.stringify(sales));
+        
+        alert('تم الحفظ وبدأ العداد');
+        document.getElementById('salePaid').value = '';
+        renderRecords();
+        openTab('records');
+    }
+
+    // --- السجل والمنطق الذكي ---
+    function renderRecords() {
+        const tbody = document.getElementById('recordsTableBody');
+        tbody.innerHTML = '';
+
+        sales.slice().reverse().forEach(s => {
+            // حساب الأيام
+            const start = new Date(s.startDate);
+            const end = s.isActive ? new Date() : new Date(s.stopDate);
+            const diffTime = Math.abs(end - start);
+            let daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            if(daysPassed < 1) daysPassed = 1;
+
+            // حساب السعر المتراكم
+            const currentTotal = daysPassed * s.pricePerDay * s.qty;
+            const remaining = currentTotal - s.paid;
+
+            // التحقق من تجاوز المدة
+            let alertHtml = '';
+            if (s.isActive && daysPassed > s.agreedDays) {
+                alertHtml = `<span class="alert-overdue">⚠️ انتهت المدة (${s.agreedDays} أيام)</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${s.customerName}</td>
+                <td>${s.productName}<br><small>${s.qty} قطعة</small></td>
+                <td>
+                    ${daysPassed} يوم
+                    ${alertHtml}
+                    ${!s.isActive ? '<span style="color:red; font-weight:bold">(مغلق)</span>' : ''}
+                </td>
+                <td>
+                    <strong>المجموع: ${formatCurrency(currentTotal)}</strong><br>
+                    <small style="color:green">واصل: ${formatCurrency(s.paid)}</small><br>
+                    <small style="color:red">باقي: ${formatCurrency(remaining)}</small>
+                </td>
+                <td>
+                    ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">إيقاف العداد</button>` : ''}
+                    <button class="btn-sm btn-print" onclick="printBill(${s.id})">طباعة</button>
+                    <button class="btn-sm btn-edit" onclick="editSale(${s.id})">تعديل</button>
+                    <button class="btn-sm btn-delete" onclick="deleteSale(${s.id})">حذف</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function stopCounter(id) {
+        if(confirm('هل تريد إيقاف العداد وإنهاء التأجير؟')) {
+            const sale = sales.find(s => s.id === id);
+            sale.isActive = false;
+            sale.stopDate = new Date().toISOString();
+            localStorage.setItem('sales', JSON.stringify(sales));
+            renderRecords();
+        }
+    }
+
+    function deleteSale(id) {
+        if(confirm('حذف هذا السجل نهائياً؟')) {
+            sales = sales.filter(s => s.id !== id);
+            localStorage.setItem('sales', JSON.stringify(sales));
+            renderRecords();
+        }
+    }
+
+    function editSale(id) {
+        const s = sales.find(x => x.id === id);
+        const newPaid = prompt('تعديل المبلغ الواصل:', s.paid);
+        if(newPaid !== null) {
+            s.paid = newPaid;
+            localStorage.setItem('sales', JSON.stringify(sales));
+            renderRecords();
+        }
+    }
+
+    function printBill(id) {
+        const s = sales.find(x => x.id === id);
+        
+        // حسابات الطباعة
+        const start = new Date(s.startDate);
+        const end = s.isActive ? new Date() : new Date(s.stopDate);
+        const diffTime = Math.abs(end - start);
+        let daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        if(daysPassed < 1) daysPassed = 1;
+        const currentTotal = daysPassed * s.pricePerDay * s.qty;
+        const remaining = currentTotal - s.paid;
+
+        const printContent = `
+            <div style="direction: rtl; font-family: 'Cairo'; padding: 20px; text-align: center; border: 2px solid #333;">
+                <h1>فاتورة تأجير</h1>
+                <hr>
+                <h2>العميل: ${s.customerName}</h2>
+                <p><strong>المادة:</strong> ${s.productName}</p>
+                <p><strong>العدد:</strong> ${s.qty}</p>
+                <p><strong>تاريخ البدء:</strong> ${s.startDate}</p>
+                <p><strong>عدد الأيام:</strong> ${daysPassed}</p>
+                <hr>
+                <h3>الحساب الكلي: ${formatCurrency(currentTotal)}</h3>
+                <p>الواصل: ${formatCurrency(s.paid)}</p>
+                <h3 style="color:red">الباقي: ${formatCurrency(remaining)}</h3>
+                <hr>
+                <p>شكراً لتعاملكم معنا</p>
+            </div>
+        `;
+        
+        const printWindow = window.open('', '', 'width=600,height=600');
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    }
+</script>
+
+</body>
+</html>
