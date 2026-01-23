@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة التأجير والديون</title>
+    <title>نظام إدارة التأجير والديون المطور</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -11,49 +11,57 @@
             --accent-color: #27ae60;
             --bg-color: #f4f7f6;
             --text-color: #333;
-            --glass-bg: rgba(255, 255, 255, 0.7);
-            --glass-border: 1px solid rgba(255, 255, 255, 0.5);
+            --glass-bg: rgba(255, 255, 255, 0.95);
         }
 
         body {
             font-family: 'Cairo', sans-serif;
             background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
             margin: 0;
-            padding: 20px;
+            padding: 0; /* Full screen modify */
             color: var(--text-color);
             min-height: 100vh;
+            padding-bottom: 70px; /* Space for bottom tabs */
         }
 
         .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            width: 100%; /* Full screen modify */
+            max-width: 100%; /* Full screen modify */
+            min-height: 100vh;
+            margin: 0;
+            background: var(--glass-bg);
+            border-radius: 0;
+            box-shadow: none;
+            overflow-x: hidden;
         }
 
-        /* Tabs Styling */
+        /* Tabs Styling - Bottom Fixed */
         .tabs {
             display: flex;
             background: var(--primary-color);
             overflow-x: auto;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
         }
 
         .tab-btn {
             flex: 1;
-            padding: 15px;
+            padding: 15px 5px;
             border: none;
             background: none;
             color: #ecf0f1;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 14px; /* Slightly smaller for mobile */
             font-family: 'Cairo', sans-serif;
             transition: 0.3s;
-            border-bottom: 4px solid transparent;
+            border-top: 4px solid transparent; /* Moved border to top */
+            border-bottom: none;
             white-space: nowrap;
+            text-align: center;
         }
 
         .tab-btn:hover {
@@ -62,15 +70,17 @@
 
         .tab-btn.active {
             background-color: rgba(255,255,255,0.2);
-            border-bottom-color: var(--accent-color);
+            border-top-color: var(--accent-color);
             font-weight: bold;
         }
 
         /* Content Styling */
         .tab-content {
             display: none;
-            padding: 25px;
-            animation: fadeIn 0.5s;
+            padding: 20px;
+            animation: fadeIn 0.4s;
+            max-width: 800px;
+            margin: 0 auto;
         }
 
         .tab-content.active {
@@ -83,35 +93,34 @@
         }
 
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         label {
             display: block;
-            margin-bottom: 8px;
+            margin-bottom: 5px;
             font-weight: bold;
             color: #2c3e50;
         }
 
-        /* Beautiful Inputs */
+        /* Inputs */
         input, select {
             width: 100%;
             padding: 12px 15px;
-            border: 2px solid transparent;
-            border-radius: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
             box-sizing: border-box;
             font-size: 16px;
             font-family: 'Cairo', sans-serif;
-            background-color: #f0f3f5;
+            background-color: #f9f9f9;
             transition: 0.3s;
-            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);
         }
 
         input:focus, select:focus {
             outline: none;
             background-color: #fff;
             border-color: var(--accent-color);
-            box-shadow: 0 0 10px rgba(39, 174, 96, 0.2);
+            box-shadow: 0 0 8px rgba(39, 174, 96, 0.2);
         }
 
         button.action-btn {
@@ -126,28 +135,48 @@
             cursor: pointer;
             transition: 0.3s;
             box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+            margin-top: 10px;
         }
 
         button.action-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        /* Product Row in Sales */
+        .product-row {
+            display: flex;
+            gap: 5px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .remove-row-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
         }
 
         /* Table Styling */
         .table-container {
             overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
-            background: white;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            min-width: 600px;
         }
         th, td {
-            padding: 12px 15px;
+            padding: 12px 10px;
             text-align: center;
             border-bottom: 1px solid #eee;
         }
@@ -156,18 +185,15 @@
             color: white;
             font-weight: 600;
         }
-        tr:last-child td {
-            border-bottom: none;
-        }
         
         /* Utility Buttons */
         .btn-sm {
-            padding: 5px 10px;
+            padding: 6px 12px;
             border-radius: 5px;
             border: none;
             color: white;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 13px;
             margin: 2px;
             font-family: 'Cairo', sans-serif;
         }
@@ -175,17 +201,18 @@
         .btn-delete { background-color: #e74c3c; }
         .btn-stop { background-color: #34495e; }
         .btn-print { background-color: #3498db; }
+        .btn-add { background-color: #27ae60; padding: 5px 15px; font-size: 18px; }
+        .btn-backup { background-color: #8e44ad; width: 100%; margin-top: 10px;}
 
-        /* Alerts */
+        /* Alerts & Info */
         .alert-overdue {
             background-color: #ffebee;
             color: #c62828;
-            padding: 5px;
-            border-radius: 5px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
             font-weight: bold;
-            font-size: 12px;
-            margin-top: 5px;
-            display: block;
+            display: inline-block;
         }
         
         .list-item {
@@ -193,10 +220,24 @@
             justify-content: space-between;
             align-items: center;
             background: white;
-            padding: 10px;
-            margin-bottom: 5px;
+            padding: 12px;
+            margin-bottom: 8px;
             border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            border-right: 4px solid var(--primary-color);
+        }
+
+        .stats-card {
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .search-box {
+            margin-bottom: 15px;
+            border: 2px solid var(--primary-color);
         }
     </style>
 </head>
@@ -204,10 +245,10 @@
 
 <div class="container">
     <div class="tabs">
-        <button class="tab-btn active" onclick="openTab('customers')">1. العملاء</button>
-        <button class="tab-btn" onclick="openTab('sales')">2. قسم البيع/التأجير</button>
-        <button class="tab-btn" onclick="openTab('products')">3. السلع</button>
-        <button class="tab-btn" onclick="openTab('records')">السجل</button>
+        <button class="tab-btn active" onclick="openTab('customers')">العملاء</button>
+        <button class="tab-btn" onclick="openTab('sales')">البيع/التأجير</button>
+        <button class="tab-btn" onclick="openTab('products')">السلع</button>
+        <button class="tab-btn" onclick="openTab('records')">السجلات</button>
     </div>
 
     <div id="customers" class="tab-content active">
@@ -227,46 +268,43 @@
     </div>
 
     <div id="sales" class="tab-content">
-        <h2>تسجيل عملية جديدة</h2>
-        
-        <div class="form-group">
-            <label>اختر العميل (سيملأ البيانات تلقائياً):</label>
+        <h2 id="salesTitle">عملية جديدة</h2>
+        <input type="hidden" id="editingSaleId"> <div class="form-group">
+            <label>العميل:</label>
             <select id="saleCustomer">
                 <option value="">-- اختر العميل --</option>
             </select>
         </div>
 
         <div class="form-group">
-            <label>السلعة:</label>
-            <select id="saleProduct" onchange="updatePrice()">
-                <option value="">-- اختر السلعة --</option>
-            </select>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex:1">
-                <label>العدد:</label>
-                <input type="number" id="saleQty" value="1" min="1" oninput="calculateRemaining()">
-            </div>
-            <div class="form-group" style="flex:1">
-                <label>سعر اليوم (دينار):</label>
-                <input type="text" id="salePrice" placeholder="0" oninput="formatInputCurrency(this); calculateRemaining()">
-            </div>
+            <label>السلع:</label>
+            <div id="productsContainer">
+                </div>
+            <button type="button" class="btn-sm btn-add" onclick="addProductRow()">+ إضافة سلعة أخرى</button>
         </div>
 
         <div class="form-group">
             <label>مدة التأجير (أيام):</label>
-            <input type="number" id="saleDays" placeholder="عدد الأيام المتفق عليها">
+            <input type="number" id="saleDays" placeholder="عدد الأيام المتفق عليها" value="1">
         </div>
 
-        <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex:1">
-                <label>الواصل (دينار):</label>
-                <input type="text" id="salePaid" placeholder="0" oninput="formatInputCurrency(this); calculateRemaining()">
+        <div style="background: #e8f6f3; padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <div class="form-group" style="flex:1">
+                    <label>المجموع الكلي:</label>
+                    <input type="text" id="totalAmount" readonly style="font-weight:bold; color:var(--primary-color);" value="0">
+                </div>
             </div>
-            <div class="form-group" style="flex:1">
-                <label>الباقي (تلقائي):</label>
-                <input type="text" id="saleRemaining" readonly style="background-color: #e9ecef;">
+            
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex:1">
+                    <label>الواصل (دينار):</label>
+                    <input type="text" id="salePaid" placeholder="0" oninput="formatInputCurrency(this); calculateTotals()">
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>الباقي:</label>
+                    <input type="text" id="saleRemaining" readonly style="background-color: #fff; color: #c0392b; font-weight:bold;">
+                </div>
             </div>
         </div>
 
@@ -275,7 +313,8 @@
             <input type="date" id="saleDate">
         </div>
 
-        <button class="action-btn" onclick="saveSale()">حفظ العملية</button>
+        <button class="action-btn" onclick="saveSale()" id="saveBtn">حفظ العملية</button>
+        <button class="btn-sm btn-stop" onclick="cancelEdit()" id="cancelEditBtn" style="display:none; width:100%; margin-top:5px; padding:10px;">إلغاء التعديل</button>
     </div>
 
     <div id="products" class="tab-content">
@@ -295,15 +334,20 @@
     </div>
 
     <div id="records" class="tab-content">
-        <h2>سجل العمليات</h2>
+        <div class="stats-card">
+            <h3>إجمالي الديون (المتبقي)</h3>
+            <h1 id="totalDebtDisplay" style="margin: 0; color: #f1c40f;">0 د.ع</h1>
+        </div>
+
+        <input type="text" class="search-box" id="searchInput" onkeyup="renderRecords()" placeholder="بحث باسم العميل...">
+
         <div class="table-container">
             <table>
                 <thead>
                     <tr>
                         <th>العميل</th>
-                        <th>السلعة</th>
-                        <th>الحالة / الأيام</th>
-                        <th>الحساب الحالي</th>
+                        <th>تفاصيل السلع</th>
+                        <th>الحساب</th>
                         <th>إجراءات</th>
                     </tr>
                 </thead>
@@ -311,10 +355,10 @@
                     </tbody>
             </table>
         </div>
+        
+        <button class="btn-sm btn-backup" onclick="exportData()">💾 تحميل نسخة احتياطية للبيانات</button>
     </div>
 </div>
-
-<div id="printArea" style="display:none;"></div>
 
 <script>
     // --- دوال مساعدة للتنسيق ---
@@ -323,7 +367,7 @@
     }
 
     function removeCommas(str) {
-        return str.replace(/,/g, '');
+        return str ? String(str).replace(/,/g, '') : '0';
     }
 
     function formatInputCurrency(input) {
@@ -344,6 +388,7 @@
         renderCustomerList();
         renderProductList();
         renderRecords();
+        addProductRow(); // Add first row by default
     };
 
     function openTab(tabName) {
@@ -371,7 +416,6 @@
         updateDropdowns();
         renderCustomerList();
         
-        // الانتقال للبيع
         openTab('sales');
         document.getElementById('saleCustomer').value = newCustomer.id;
     }
@@ -392,7 +436,7 @@
             const div = document.createElement('div');
             div.className = 'list-item';
             div.innerHTML = `
-                <span>${c.name} - ${c.phone}</span>
+                <span>${c.name} <small>(${c.phone})</small></span>
                 <button class="btn-sm btn-delete" onclick="deleteCustomer(${c.id})">حذف</button>
             `;
             list.appendChild(div);
@@ -413,6 +457,13 @@
         document.getElementById('prodPrice').value = '';
         updateDropdowns();
         renderProductList();
+        
+        // تحديث القوائم المنسدلة في صفحة البيع الحالية
+        document.querySelectorAll('.prod-select').forEach(select => {
+            const currentVal = select.value;
+            populateProductSelect(select);
+            select.value = currentVal;
+        });
     }
 
     function deleteProduct(id) {
@@ -433,7 +484,6 @@
             div.innerHTML = `
                 <span>${p.name} - ${formatCurrency(p.price)}</span>
                 <div>
-                    <button class="btn-sm btn-edit" onclick="editProduct(${p.id})">تعديل</button>
                     <button class="btn-sm btn-delete" onclick="deleteProduct(${p.id})">حذف</button>
                 </div>
             `;
@@ -441,24 +491,9 @@
         });
     }
 
-    function editProduct(id) {
-        const p = products.find(x => x.id === id);
-        const newName = prompt('تعديل الاسم:', p.name);
-        const newPrice = prompt('تعديل السعر:', p.price);
-        if(newName && newPrice) {
-            p.name = newName;
-            p.price = newPrice;
-            localStorage.setItem('products', JSON.stringify(products));
-            renderProductList();
-            updateDropdowns();
-        }
-    }
-
-    // --- إدارة البيع/التأجير ---
+    // --- إدارة البيع المتطور (Multi-Product) ---
     function updateDropdowns() {
         const custSelect = document.getElementById('saleCustomer');
-        const prodSelect = document.getElementById('saleProduct');
-        
         custSelect.innerHTML = '<option value="">-- اختر العميل --</option>';
         customers.forEach(c => {
             const opt = document.createElement('option');
@@ -466,193 +501,94 @@
             opt.textContent = c.name;
             custSelect.appendChild(opt);
         });
+    }
 
-        prodSelect.innerHTML = '<option value="">-- اختر السلعة --</option>';
+    function populateProductSelect(selectElement) {
+        selectElement.innerHTML = '<option value="">اختر السلعة</option>';
         products.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = p.name;
             opt.dataset.price = p.price;
-            prodSelect.appendChild(opt);
+            selectElement.appendChild(opt);
         });
     }
 
-    function updatePrice() {
-        const prodSelect = document.getElementById('saleProduct');
-        const selected = prodSelect.options[prodSelect.selectedIndex];
-        if (selected.dataset.price) {
-            const priceInput = document.getElementById('salePrice');
-            priceInput.value = Number(selected.dataset.price).toLocaleString('en-US');
-            calculateRemaining();
-        }
-    }
-
-    function calculateRemaining() {
-        const qty = document.getElementById('saleQty').value || 0;
-        const price = removeCommas(document.getElementById('salePrice').value) || 0;
-        // هنا نحسب مبدئياً لليوم الواحد لغرض العرض، ولكن السعر الحقيقي يتراكم يومياً في السجل
-        // لكن لحساب "الواصل" سنفترض أنه دفعة أولى
-        // إذا كان بيع (ليس تأجير) المعادلة تختلف. سأفترض هنا أنه "تأجير" وندفع مقدم
-        const paid = removeCommas(document.getElementById('salePaid').value) || 0;
+    function addProductRow(existingItem = null) {
+        const container = document.getElementById('productsContainer');
+        const rowId = Date.now() + Math.random();
         
-        // المعادلة هنا للعرض فقط، الحساب الحقيقي في السجل
-        const remainingInput = document.getElementById('saleRemaining');
-        remainingInput.value = (0 - paid).toLocaleString('en-US'); // يظهر بالسالب لأن المبلغ النهائي غير معروف بعد
-    }
-
-    function saveSale() {
-        const custId = document.getElementById('saleCustomer').value;
-        const prodId = document.getElementById('saleProduct').value;
-        const qty = document.getElementById('saleQty').value;
-        const pricePerDay = removeCommas(document.getElementById('salePrice').value);
-        const agreedDays = document.getElementById('saleDays').value;
-        const paid = removeCommas(document.getElementById('salePaid').value) || 0;
-        const date = document.getElementById('saleDate').value;
-
-        if (!custId || !prodId || !qty || !pricePerDay || !agreedDays || !date) {
-            return alert('أكمل البيانات');
-        }
-
-        const custObj = customers.find(c => c.id == custId);
-        const prodObj = products.find(p => p.id == prodId);
-
-        const newSale = {
-            id: Date.now(),
-            custId: custId,
-            customerName: custObj.name,
-            productName: prodObj.name,
-            qty: qty,
-            pricePerDay: pricePerDay,
-            agreedDays: agreedDays,
-            paid: paid,
-            startDate: date,
-            isActive: true, // العداد يعمل
-            stopDate: null // تاريخ الإيقاف
-        };
-
-        sales.push(newSale);
-        localStorage.setItem('sales', JSON.stringify(sales));
-        
-        alert('تم الحفظ وبدأ العداد');
-        document.getElementById('salePaid').value = '';
-        renderRecords();
-        openTab('records');
-    }
-
-    // --- السجل والمنطق الذكي ---
-    function renderRecords() {
-        const tbody = document.getElementById('recordsTableBody');
-        tbody.innerHTML = '';
-
-        sales.slice().reverse().forEach(s => {
-            // حساب الأيام
-            const start = new Date(s.startDate);
-            const end = s.isActive ? new Date() : new Date(s.stopDate);
-            const diffTime = Math.abs(end - start);
-            let daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            if(daysPassed < 1) daysPassed = 1;
-
-            // حساب السعر المتراكم
-            const currentTotal = daysPassed * s.pricePerDay * s.qty;
-            const remaining = currentTotal - s.paid;
-
-            // التحقق من تجاوز المدة
-            let alertHtml = '';
-            if (s.isActive && daysPassed > s.agreedDays) {
-                alertHtml = `<span class="alert-overdue">⚠️ انتهت المدة (${s.agreedDays} أيام)</span>`;
-            }
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${s.customerName}</td>
-                <td>${s.productName}<br><small>${s.qty} قطعة</small></td>
-                <td>
-                    ${daysPassed} يوم
-                    ${alertHtml}
-                    ${!s.isActive ? '<span style="color:red; font-weight:bold">(مغلق)</span>' : ''}
-                </td>
-                <td>
-                    <strong>المجموع: ${formatCurrency(currentTotal)}</strong><br>
-                    <small style="color:green">واصل: ${formatCurrency(s.paid)}</small><br>
-                    <small style="color:red">باقي: ${formatCurrency(remaining)}</small>
-                </td>
-                <td>
-                    ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">إيقاف العداد</button>` : ''}
-                    <button class="btn-sm btn-print" onclick="printBill(${s.id})">طباعة</button>
-                    <button class="btn-sm btn-edit" onclick="editSale(${s.id})">تعديل</button>
-                    <button class="btn-sm btn-delete" onclick="deleteSale(${s.id})">حذف</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-    }
-
-    function stopCounter(id) {
-        if(confirm('هل تريد إيقاف العداد وإنهاء التأجير؟')) {
-            const sale = sales.find(s => s.id === id);
-            sale.isActive = false;
-            sale.stopDate = new Date().toISOString();
-            localStorage.setItem('sales', JSON.stringify(sales));
-            renderRecords();
-        }
-    }
-
-    function deleteSale(id) {
-        if(confirm('حذف هذا السجل نهائياً؟')) {
-            sales = sales.filter(s => s.id !== id);
-            localStorage.setItem('sales', JSON.stringify(sales));
-            renderRecords();
-        }
-    }
-
-    function editSale(id) {
-        const s = sales.find(x => x.id === id);
-        const newPaid = prompt('تعديل المبلغ الواصل:', s.paid);
-        if(newPaid !== null) {
-            s.paid = newPaid;
-            localStorage.setItem('sales', JSON.stringify(sales));
-            renderRecords();
-        }
-    }
-
-    function printBill(id) {
-        const s = sales.find(x => x.id === id);
-        
-        // حسابات الطباعة
-        const start = new Date(s.startDate);
-        const end = s.isActive ? new Date() : new Date(s.stopDate);
-        const diffTime = Math.abs(end - start);
-        let daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        if(daysPassed < 1) daysPassed = 1;
-        const currentTotal = daysPassed * s.pricePerDay * s.qty;
-        const remaining = currentTotal - s.paid;
-
-        const printContent = `
-            <div style="direction: rtl; font-family: 'Cairo'; padding: 20px; text-align: center; border: 2px solid #333;">
-                <h1>فاتورة تأجير</h1>
-                <hr>
-                <h2>العميل: ${s.customerName}</h2>
-                <p><strong>المادة:</strong> ${s.productName}</p>
-                <p><strong>العدد:</strong> ${s.qty}</p>
-                <p><strong>تاريخ البدء:</strong> ${s.startDate}</p>
-                <p><strong>عدد الأيام:</strong> ${daysPassed}</p>
-                <hr>
-                <h3>الحساب الكلي: ${formatCurrency(currentTotal)}</h3>
-                <p>الواصل: ${formatCurrency(s.paid)}</p>
-                <h3 style="color:red">الباقي: ${formatCurrency(remaining)}</h3>
-                <hr>
-                <p>شكراً لتعاملكم معنا</p>
+        const div = document.createElement('div');
+        div.className = 'product-row';
+        div.id = `row-${rowId}`;
+        div.innerHTML = `
+            <div style="flex: 2;">
+                <select class="prod-select" onchange="updateRowPrice(this)" style="padding: 8px;">
+                    </select>
             </div>
+            <div style="flex: 1;">
+                <input type="number" class="qty-input" value="1" min="1" placeholder="عدد" oninput="calculateTotals()" style="padding: 8px;">
+            </div>
+            <div style="flex: 1.5;">
+                <input type="text" class="price-input" placeholder="سعر" oninput="formatInputCurrency(this); calculateTotals()" style="padding: 8px;">
+            </div>
+            <button class="remove-row-btn" onclick="removeRow('${rowId}')">×</button>
         `;
         
-        const printWindow = window.open('', '', 'width=600,height=600');
-        printWindow.document.write(printContent);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-    }
-</script>
+        container.appendChild(div);
+        
+        const select = div.querySelector('.prod-select');
+        populateProductSelect(select);
 
-</body>
-</html>
+        if (existingItem) {
+            select.value = existingItem.id;
+            div.querySelector('.qty-input').value = existingItem.qty;
+            div.querySelector('.price-input').value = Number(existingItem.price).toLocaleString('en-US');
+        }
+    }
+
+    function removeRow(rowId) {
+        const rows = document.querySelectorAll('.product-row');
+        if (rows.length > 1) {
+            document.getElementById(`row-${rowId}`).remove();
+            calculateTotals();
+        } else {
+            alert("يجب وجود سلعة واحدة على الأقل");
+        }
+    }
+
+    function updateRowPrice(select) {
+        const row = select.closest('.product-row');
+        const selectedOpt = select.options[select.selectedIndex];
+        if (selectedOpt.dataset.price) {
+            const priceInput = row.querySelector('.price-input');
+            priceInput.value = Number(selectedOpt.dataset.price).toLocaleString('en-US');
+            calculateTotals();
+        }
+    }
+
+    function calculateTotals() {
+        let grandTotal = 0;
+        const rows = document.querySelectorAll('.product-row');
+        
+        rows.forEach(row => {
+            const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(removeCommas(row.querySelector('.price-input').value)) || 0;
+            grandTotal += (qty * price);
+        });
+
+        // لو تأجير نضرب في الأيام (لكن هنا سنحسب السعر لليوم الواحد * الأيام)
+        // للعرض فقط سنظهر مجموع السلع، الحساب النهائي يعتمد على الأيام في السجل
+        // سأفترض هنا أن السعر المدخل هو "سعر اليوم"
+        // المجموع الذي سيظهر فوق الواصل هو (مجموع السلع في اليوم الواحد)
+        
+        document.getElementById('totalAmount').value = grandTotal.toLocaleString('en-US');
+
+        const paid = parseFloat(removeCommas(document.getElementById('salePaid').value));
+        
+        // التعديل المطلوب: لو لم نضيف واصل يبقى المبلغ الكلي، لو ضفنا ينقص
+        // ملاحظة: المبلغ الكلي الحقيقي يعتمد على عدد الأيام لاحقاً، 
+        // لكن هنا سنعرض الفرق بين (مجموع السلع) والواصل كمعاينة
+        
+        let remaining = 0;
+        if (isNaN(paid) || document.getElementById('salePaid').value === "") {
