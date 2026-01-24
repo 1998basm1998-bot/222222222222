@@ -52,7 +52,7 @@ function openTab(tabName) {
 function saveCustomer() {
     const nameInput = document.getElementById('custName');
     const phoneInput = document.getElementById('custPhone');
-    const noteInput = document.getElementById('custNotes'); // الحقل الجديد
+    const noteInput = document.getElementById('custNotes');
     
     const name = nameInput.value;
     const phone = phoneInput.value;
@@ -60,14 +60,13 @@ function saveCustomer() {
     
     if (name === '') return alert('الاسم مطلوب');
 
-    // إضافة حقل note للكائن
     const newCustomer = { id: Date.now(), name: name, phone: phone, note: note };
     customers.push(newCustomer);
     localStorage.setItem('customers', JSON.stringify(customers));
     
     nameInput.value = '';
     phoneInput.value = '';
-    noteInput.value = ''; // تفريغ الحقل
+    noteInput.value = '';
     
     updateDropdowns();
     renderCustomerList();
@@ -299,7 +298,6 @@ function saveSale() {
 
     const custObj = customers.find(c => c.id == custId);
 
-    // تسجيل سجل حركة الخروج الأولية
     const initialLog = {
         type: 'out',
         date: date,
@@ -307,7 +305,6 @@ function saveSale() {
         note: 'خروج مواد (بدء العملية)'
     };
     
-    // تسجيل الدفعة الأولى إن وجدت
     const paymentLog = Number(paid) > 0 ? {
         type: 'pay',
         date: date,
@@ -322,10 +319,10 @@ function saveSale() {
         id: editId ? Number(editId) : Date.now(),
         custId: custId,
         customerName: custObj.name,
-        customerNote: custObj.note, // حفظ الملاحظة في السجل للرجوع إليها
+        customerNote: custObj.note,
         items: items,
         agreedDays: days,
-        paid: Number(paid), // نتأكد أنه رقم
+        paid: Number(paid),
         startDate: date,
         isActive: editId ? (sales.find(s=>s.id==editId).isActive) : true,
         stopDate: editId ? (sales.find(s=>s.id==editId).stopDate) : null,
@@ -334,14 +331,12 @@ function saveSale() {
 
     if (editId) {
         const index = sales.findIndex(s => s.id == editId);
-        // الحفاظ على الكميات المرجعة سابقاً عند التعديل
         const oldItems = sales[index].items;
         saleData.items.forEach(newItem => {
             const oldItem = oldItems.find(oi => oi.id === newItem.id);
             if(oldItem) newItem.returnedQty = oldItem.returnedQty;
         });
         
-        // عند التعديل، لا نغير الـ logs إلا يدوياً، لكن يمكن إضافة تنبيه بالتعديل
         sales[index] = saleData;
         alert('تم التعديل بنجاح');
         cancelEdit();
@@ -405,7 +400,6 @@ function cancelEdit() {
     resetSaleForm();
 }
 
-// السجلات وإدارة الإرجاع والدفع
 function renderRecords() {
     const tbody = document.getElementById('recordsTableBody');
     const searchInput = document.getElementById('searchInput');
@@ -446,7 +440,7 @@ function renderRecords() {
         });
 
         const grandTotal = daysPassed * dailyTotal;
-        const moneyRemaining = grandTotal - s.paid; // هنا يظهر تأثير الدفعات
+        const moneyRemaining = grandTotal - s.paid;
         totalDebt += moneyRemaining;
 
         let alertHtml = '';
@@ -458,7 +452,6 @@ function renderRecords() {
             ? '<span style="color:green; font-weight:bold;">(جاري)</span>' 
             : '<span style="color:red; font-weight:bold">(مغلق)</span>';
             
-        // إضافة عرض الملاحظة في السجلات إذا وجدت
         const noteHtml = s.customerNote ? `<br><small style="color:gray; font-style:italic">📝 ${s.customerNote}</small>` : '';
 
         const tr = document.createElement('tr');
@@ -496,7 +489,7 @@ function renderRecords() {
     if(debtDisplay) debtDisplay.innerText = formatCurrency(totalDebt);
 }
 
-// ----------------- منطق سند القبض (جديد) -----------------
+// ----------------- سند القبض -----------------
 let currentPaymentSaleId = null;
 
 function openPaymentModal(id) {
@@ -504,7 +497,6 @@ function openPaymentModal(id) {
     const s = sales.find(x => x.id === id);
     if (!s) return;
 
-    // حساب الحساب الحالي
     const start = new Date(s.startDate);
     const end = s.isActive ? new Date() : new Date(s.stopDate);
     let daysPassed = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24)) || 1;
@@ -514,7 +506,6 @@ function openPaymentModal(id) {
     const grandTotal = daysPassed * dailyTotal;
     const remaining = grandTotal - s.paid;
 
-    // تعبئة البيانات في النافذة
     document.getElementById('payCustomerName').textContent = s.customerName;
     document.getElementById('payTotalAmount').textContent = formatCurrency(grandTotal);
     document.getElementById('payTotalPaid').textContent = formatCurrency(s.paid);
@@ -522,7 +513,6 @@ function openPaymentModal(id) {
     
     document.getElementById('newPaymentInput').value = '';
     
-    // عرض سجلات الدفع السابقة
     const logDiv = document.getElementById('paymentLogDisplay');
     logDiv.innerHTML = '';
     if(s.logs) {
@@ -557,10 +547,8 @@ function submitPayment() {
     const sale = sales.find(s => s.id === currentPaymentSaleId);
     if (!sale) return;
 
-    // 1. تحديث المبلغ الواصل (ينزل أوتوماتيكياً من الدين لأن الدين معادلة)
     sale.paid = (Number(sale.paid) || 0) + amount;
     
-    // 2. تسجيل العملية في السجل (Audit Log)
     const now = new Date();
     const logEntry = {
         type: 'pay',
@@ -572,16 +560,13 @@ function submitPayment() {
     if(!sale.logs) sale.logs = [];
     sale.logs.push(logEntry);
     
-    // حفظ وتحديث
     localStorage.setItem('sales', JSON.stringify(sales));
     alert('تم تسجيل الدفعة بنجاح');
     closePaymentModal();
-    renderRecords(); // سيعيد حساب وعرض الديون الجديدة
+    renderRecords();
 }
 
-// ----------------- نهاية منطق سند القبض -----------------
-
-// نافذة الإرجاع
+// ----------------- إرجاع المواد -----------------
 let currentReturnSaleId = null;
 
 function openReturnModal(id) {
@@ -590,7 +575,16 @@ function openReturnModal(id) {
     const modalBody = document.getElementById('returnModalBody');
     const logDisplay = document.getElementById('returnLogDisplay');
     
-    let html = `<p>العميل: <strong>${sale.customerName}</strong></p><table style="width:100%"><tr><th>المادة</th><th>باقي عنده</th><th>الكمية المرجعة الآن</th></tr>`;
+    // تم إضافة عمود "ملاحظات" في الجدول
+    let html = `
+        <p>العميل: <strong>${sale.customerName}</strong></p>
+        <table style="width:100%">
+            <tr>
+                <th style="width:30%">المادة</th>
+                <th style="width:15%">باقي</th>
+                <th style="width:20%">المرجع</th>
+                <th style="width:35%">ملاحظات</th>
+            </tr>`;
     
     sale.items.forEach((item, index) => {
         const remaining = item.qty - (item.returnedQty || 0);
@@ -602,7 +596,12 @@ function openReturnModal(id) {
                     <td>
                         <input type="number" id="return_qty_${index}" 
                                min="0" max="${remaining}" placeholder="0" 
-                               style="width:80px; text-align:center;">
+                               style="width:90%; text-align:center;">
+                    </td>
+                    <td>
+                        <input type="text" id="return_note_${index}" 
+                               placeholder="ملاحظة (تالف، الخ...)" 
+                               style="width:95%; font-size:12px; padding:5px;">
                     </td>
                 </tr>
             `;
@@ -657,9 +656,13 @@ function submitReturn() {
     const timeStr = now.toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true});
 
     sale.items.forEach((item, index) => {
-        const input = document.getElementById(`return_qty_${index}`);
-        if (input) {
-            const val = parseInt(input.value) || 0;
+        const qtyInput = document.getElementById(`return_qty_${index}`);
+        const noteInput = document.getElementById(`return_note_${index}`); // جلب الملاحظة
+        
+        if (qtyInput) {
+            const val = parseInt(qtyInput.value) || 0;
+            const noteText = noteInput ? noteInput.value.trim() : ''; // نص الملاحظة
+            
             if (val > 0) {
                 const remaining = item.qty - (item.returnedQty || 0);
                 if (val > remaining) {
@@ -667,7 +670,11 @@ function submitReturn() {
                     return;
                 }
                 item.returnedQty = (item.returnedQty || 0) + val;
-                logNote += `• ${item.name}: ${val} | `;
+                
+                // تنسيق الملاحظة في السجل
+                const notePart = noteText ? ` (ملاحظة: ${noteText})` : '';
+                logNote += `• ${item.name}: ${val}${notePart} | `;
+                
                 anyReturn = true;
             }
         }
@@ -691,7 +698,7 @@ function submitReturn() {
     }
 }
 
-// إغلاق النوافذ عند النقر خارجها
+// إغلاق النوافذ
 window.onclick = function(event) {
     const modalReturn = document.getElementById('returnModal');
     const modalPay = document.getElementById('paymentModal');
@@ -747,7 +754,6 @@ function printBill(id) {
     const grandTotal = daysPassed * dailyTotal;
     const remaining = grandTotal - s.paid;
     
-    // إضافة الملاحظات للفاتورة
     const noteHtml = s.customerNote ? `<p>ملاحظات: ${s.customerNote}</p>` : '';
 
     const printContent = `
