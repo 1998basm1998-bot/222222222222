@@ -27,6 +27,10 @@
             <label>رقم الواتساب:</label>
             <input type="tel" id="custPhone" placeholder="مثال: 07xxxxxxxx">
         </div>
+        <div class="form-group">
+            <label>ملاحظات العميل:</label>
+            <textarea id="custNotes" placeholder="أضف ملاحظات عن العميل هنا..." style="height: 60px;"></textarea>
+        </div>
         <button class="action-btn" onclick="saveCustomer()">حفظ العميل</button>
 
         <h3 style="margin-top: 20px;">قائمة العملاء:</h3>
@@ -65,7 +69,7 @@
             
             <div style="display: flex; gap: 10px;">
                 <div class="form-group" style="flex:1">
-                    <label>الواصل (دينار):</label>
+                    <label>الواصل (مقدم):</label>
                     <input type="text" id="salePaid" placeholder="0" oninput="formatInputCurrency(this); calculateTotals()">
                 </div>
                 <div class="form-group" style="flex:1">
@@ -133,6 +137,29 @@
     <div id="returnLogDisplay" style="margin-top:15px; max-height:150px; overflow-y:auto; border-top:1px solid #eee; padding-top:10px;"></div>
   </div>
 </div>
+
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closePaymentModal()">&times;</span>
+      <h3 style="border-bottom: 2px solid #27ae60; padding-bottom: 10px;">💰 سند قبض (تسديد)</h3>
+      
+      <div style="background: #f1f8e9; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+          <p style="margin: 5px 0;">العميل: <strong id="payCustomerName"></strong></p>
+          <p style="margin: 5px 0;">إجمالي الحساب: <strong id="payTotalAmount"></strong></p>
+          <p style="margin: 5px 0;">مجموع الواصل سابقاً: <strong id="payTotalPaid" style="color: green;"></strong></p>
+          <p style="margin: 5px 0;">المتبقي (الديون): <strong id="payRemaining" style="color: red; font-size: 1.2em;"></strong></p>
+      </div>
+  
+      <div class="form-group">
+          <label>المبلغ المستلم الآن (دينار):</label>
+          <input type="text" id="newPaymentInput" placeholder="أدخل المبلغ" oninput="formatInputCurrency(this)" style="font-size: 18px; font-weight: bold; text-align: center; border: 2px solid #27ae60;">
+      </div>
+  
+      <button class="action-btn" onclick="submitPayment()" style="background: #27ae60;">حفظ الدفعة</button>
+      
+      <div id="paymentLogDisplay" style="margin-top:15px; max-height:150px; overflow-y:auto; border-top:1px solid #eee; padding-top:10px;"></div>
+    </div>
+  </div>
 
 <script src="script.js"></script>
 
