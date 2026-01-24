@@ -52,18 +52,22 @@ function openTab(tabName) {
 function saveCustomer() {
     const nameInput = document.getElementById('custName');
     const phoneInput = document.getElementById('custPhone');
+    const noteInput = document.getElementById('custNotes'); // الحقل الجديد
     
     const name = nameInput.value;
     const phone = phoneInput.value;
+    const note = noteInput.value;
     
     if (name === '') return alert('الاسم مطلوب');
 
-    const newCustomer = { id: Date.now(), name: name, phone: phone };
+    // إضافة حقل note للكائن
+    const newCustomer = { id: Date.now(), name: name, phone: phone, note: note };
     customers.push(newCustomer);
     localStorage.setItem('customers', JSON.stringify(customers));
     
     nameInput.value = '';
     phoneInput.value = '';
+    noteInput.value = ''; // تفريغ الحقل
     
     updateDropdowns();
     renderCustomerList();
@@ -87,10 +91,14 @@ function renderCustomerList() {
     if(!list) return;
     list.innerHTML = '';
     customers.forEach(c => {
+        const noteDisplay = c.note ? `<br><small style="color:#7f8c8d; font-style:italic;">📝 ${c.note}</small>` : '';
         const div = document.createElement('div');
         div.className = 'list-item';
         div.innerHTML = `
-            <span>${c.name} <small>(${c.phone})</small></span>
+            <span>
+                ${c.name} <small>(${c.phone})</small>
+                ${noteDisplay}
+            </span>
             <button class="btn-sm btn-delete" onclick="deleteCustomer(${c.id})">حذف</button>
         `;
         list.appendChild(div);
@@ -282,7 +290,7 @@ function saveSale() {
                 name: prodSelect.options[prodSelect.selectedIndex].text,
                 qty: Number(qty),
                 price: price,
-                returnedQty: 0 // حقل جديد لتتبع الإرجاع
+                returnedQty: 0
             });
         }
     });
@@ -298,18 +306,30 @@ function saveSale() {
         time: new Date().toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true}),
         note: 'خروج مواد (بدء العملية)'
     };
+    
+    // تسجيل الدفعة الأولى إن وجدت
+    const paymentLog = Number(paid) > 0 ? {
+        type: 'pay',
+        date: date,
+        time: new Date().toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true}),
+        note: `دفعة مقدمة: ${formatCurrency(paid)}`
+    } : null;
+
+    let initialLogs = [initialLog];
+    if(paymentLog) initialLogs.push(paymentLog);
 
     const saleData = {
         id: editId ? Number(editId) : Date.now(),
         custId: custId,
         customerName: custObj.name,
+        customerNote: custObj.note, // حفظ الملاحظة في السجل للرجوع إليها
         items: items,
         agreedDays: days,
-        paid: paid,
+        paid: Number(paid), // نتأكد أنه رقم
         startDate: date,
         isActive: editId ? (sales.find(s=>s.id==editId).isActive) : true,
         stopDate: editId ? (sales.find(s=>s.id==editId).stopDate) : null,
-        logs: editId ? (sales.find(s=>s.id==editId).logs || []) : [initialLog]
+        logs: editId ? (sales.find(s=>s.id==editId).logs || []) : initialLogs
     };
 
     if (editId) {
@@ -321,6 +341,7 @@ function saveSale() {
             if(oldItem) newItem.returnedQty = oldItem.returnedQty;
         });
         
+        // عند التعديل، لا نغير الـ logs إلا يدوياً، لكن يمكن إضافة تنبيه بالتعديل
         sales[index] = saleData;
         alert('تم التعديل بنجاح');
         cancelEdit();
@@ -384,7 +405,7 @@ function cancelEdit() {
     resetSaleForm();
 }
 
-// السجلات وإدارة الإرجاع
+// السجلات وإدارة الإرجاع والدفع
 function renderRecords() {
     const tbody = document.getElementById('recordsTableBody');
     const searchInput = document.getElementById('searchInput');
@@ -408,8 +429,7 @@ function renderRecords() {
         let itemsHtml = '';
         
         const itemsList = s.items || [];
-        let allReturned = true;
-
+        
         itemsList.forEach(item => {
             const itemDaily = item.qty * item.price;
             dailyTotal += itemDaily;
@@ -417,19 +437,16 @@ function renderRecords() {
             const returned = item.returnedQty || 0;
             const remaining = item.qty - returned;
             
-            if (remaining > 0) allReturned = false;
-
-            // تنسيق عرض المادة: الاسم (كلي | متبقي)
             itemsHtml += `
             <div style="border-bottom:1px dashed #eee; padding:4px 0;">
                 <span style="font-weight:bold">${item.name}</span>
                 <br>
-                <small>أخذ: ${item.qty} | <span style="color:#e67e22">باقي عنده: ${remaining}</span> | رجع: ${returned}</small>
+                <small>أخذ: ${item.qty} | <span style="color:#e67e22">باقي: ${remaining}</span> | رجع: ${returned}</small>
             </div>`;
         });
 
         const grandTotal = daysPassed * dailyTotal;
-        const moneyRemaining = grandTotal - s.paid;
+        const moneyRemaining = grandTotal - s.paid; // هنا يظهر تأثير الدفعات
         totalDebt += moneyRemaining;
 
         let alertHtml = '';
@@ -437,32 +454,39 @@ function renderRecords() {
             alertHtml = `<br><span class="alert-overdue">⚠️ تجاوز ${daysPassed - s.agreedDays} يوم</span>`;
         }
         
-        // إذا تم إرجاع كل المواد، نعتبر السجل مكتمل (اختياري، حالياً يظل نشطاً للإيجار)
         const statusBadge = s.isActive 
             ? '<span style="color:green; font-weight:bold;">(جاري)</span>' 
             : '<span style="color:red; font-weight:bold">(مغلق)</span>';
+            
+        // إضافة عرض الملاحظة في السجلات إذا وجدت
+        const noteHtml = s.customerNote ? `<br><small style="color:gray; font-style:italic">📝 ${s.customerNote}</small>` : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
                 <strong>${s.customerName}</strong><br>
                 <small style="color:#7f8c8d">${new Date(s.startDate).toLocaleDateString('en-IQ')}</small>
+                ${noteHtml}
                 <div style="margin-top:5px;">${statusBadge}</div>
             </td>
             <td style="text-align:right; max-width:300px;">
                 ${itemsHtml}
                 <div style="margin-top:5px; font-size:12px; border-top:2px solid #eee; padding-top:5px;">
                     المدة: ${daysPassed} يوم ${alertHtml} <br>
-                    الحساب: <b>${formatCurrency(grandTotal)}</b> (واصل: ${formatCurrency(s.paid)}) <br>
-                    <span style="color:red">المطلوب: ${formatCurrency(moneyRemaining)}</span>
+                    الحساب: <b>${formatCurrency(grandTotal)}</b> <br>
+                    الواصل: <b style="color:green">${formatCurrency(s.paid)}</b><br>
+                    <span style="color:red; font-weight:bold; font-size:14px;">المتبقي (دين): ${formatCurrency(moneyRemaining)}</span>
                 </div>
             </td>
             <td>
-                <button class="btn-sm btn-return" onclick="openReturnModal(${s.id})">↩️ إرجاع</button>
-                <button class="btn-sm btn-print" onclick="printBill(${s.id})">🖨</button>
-                <button class="btn-sm btn-edit" onclick="editSale(${s.id})">✏️</button>
-                ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">⏹ إنهاء</button>` : ''}
-                <button class="btn-sm btn-delete" onclick="deleteSale(${s.id})">🗑</button>
+                <div style="display:flex; flex-wrap:wrap; gap:2px; justify-content:center;">
+                    <button class="btn-sm btn-pay" onclick="openPaymentModal(${s.id})">💰 سند قبض</button>
+                    <button class="btn-sm btn-return" onclick="openReturnModal(${s.id})">↩️ إرجاع</button>
+                    <button class="btn-sm btn-print" onclick="printBill(${s.id})">🖨</button>
+                    <button class="btn-sm btn-edit" onclick="editSale(${s.id})">✏️</button>
+                    ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">⏹ إنهاء</button>` : ''}
+                    <button class="btn-sm btn-delete" onclick="deleteSale(${s.id})">🗑</button>
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
@@ -471,6 +495,91 @@ function renderRecords() {
     const debtDisplay = document.getElementById('totalDebtDisplay');
     if(debtDisplay) debtDisplay.innerText = formatCurrency(totalDebt);
 }
+
+// ----------------- منطق سند القبض (جديد) -----------------
+let currentPaymentSaleId = null;
+
+function openPaymentModal(id) {
+    currentPaymentSaleId = id;
+    const s = sales.find(x => x.id === id);
+    if (!s) return;
+
+    // حساب الحساب الحالي
+    const start = new Date(s.startDate);
+    const end = s.isActive ? new Date() : new Date(s.stopDate);
+    let daysPassed = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24)) || 1;
+    
+    let dailyTotal = 0;
+    s.items.forEach(item => dailyTotal += (item.qty * item.price));
+    const grandTotal = daysPassed * dailyTotal;
+    const remaining = grandTotal - s.paid;
+
+    // تعبئة البيانات في النافذة
+    document.getElementById('payCustomerName').textContent = s.customerName;
+    document.getElementById('payTotalAmount').textContent = formatCurrency(grandTotal);
+    document.getElementById('payTotalPaid').textContent = formatCurrency(s.paid);
+    document.getElementById('payRemaining').textContent = formatCurrency(remaining);
+    
+    document.getElementById('newPaymentInput').value = '';
+    
+    // عرض سجلات الدفع السابقة
+    const logDiv = document.getElementById('paymentLogDisplay');
+    logDiv.innerHTML = '';
+    if(s.logs) {
+        s.logs.slice().reverse().forEach(log => {
+            if(log.type === 'pay') {
+                logDiv.innerHTML += `
+                    <div class="log-entry" style="border-right-color: #27ae60;">
+                        💰 <strong>قبض:</strong> ${log.note} <br>
+                        <small>${log.date} - ${log.time}</small>
+                    </div>
+                `;
+            }
+        });
+    }
+
+    document.getElementById('paymentModal').style.display = 'block';
+}
+
+function closePaymentModal() {
+    document.getElementById('paymentModal').style.display = 'none';
+    currentPaymentSaleId = null;
+}
+
+function submitPayment() {
+    if (!currentPaymentSaleId) return;
+    
+    const input = document.getElementById('newPaymentInput');
+    const amount = parseFloat(removeCommas(input.value));
+    
+    if (!amount || amount <= 0) return alert('الرجاء إدخال مبلغ صحيح');
+    
+    const sale = sales.find(s => s.id === currentPaymentSaleId);
+    if (!sale) return;
+
+    // 1. تحديث المبلغ الواصل (ينزل أوتوماتيكياً من الدين لأن الدين معادلة)
+    sale.paid = (Number(sale.paid) || 0) + amount;
+    
+    // 2. تسجيل العملية في السجل (Audit Log)
+    const now = new Date();
+    const logEntry = {
+        type: 'pay',
+        date: now.toLocaleDateString('en-IQ'),
+        time: now.toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true}),
+        note: `تم دفع مبلغ: ${formatCurrency(amount)}`
+    };
+    
+    if(!sale.logs) sale.logs = [];
+    sale.logs.push(logEntry);
+    
+    // حفظ وتحديث
+    localStorage.setItem('sales', JSON.stringify(sales));
+    alert('تم تسجيل الدفعة بنجاح');
+    closePaymentModal();
+    renderRecords(); // سيعيد حساب وعرض الديون الجديدة
+}
+
+// ----------------- نهاية منطق سند القبض -----------------
 
 // نافذة الإرجاع
 let currentReturnSaleId = null;
@@ -481,7 +590,6 @@ function openReturnModal(id) {
     const modalBody = document.getElementById('returnModalBody');
     const logDisplay = document.getElementById('returnLogDisplay');
     
-    // بناء نموذج الإرجاع
     let html = `<p>العميل: <strong>${sale.customerName}</strong></p><table style="width:100%"><tr><th>المادة</th><th>باقي عنده</th><th>الكمية المرجعة الآن</th></tr>`;
     
     sale.items.forEach((item, index) => {
@@ -502,8 +610,6 @@ function openReturnModal(id) {
     });
     
     html += `</table>`;
-    
-    // زر الحفظ
     html += `<button class="action-btn" onclick="submitReturn()" style="margin-top:15px;">حفظ الإرجاع وتسجيل الوقت</button>`;
     
     if(sale.items.every(i => (i.qty - (i.returnedQty||0)) <= 0)) {
@@ -516,10 +622,12 @@ function openReturnModal(id) {
     let logHtml = '<h4>سجل الحركات:</h4>';
     if(sale.logs && sale.logs.length > 0) {
         sale.logs.slice().reverse().forEach(log => {
-            const cssClass = log.type === 'out' ? 'log-out' : 'log-in';
+            const cssClass = log.type === 'out' ? 'log-out' : (log.type === 'pay' ? 'log-pay' : 'log-in');
+            const icon = log.type === 'out' ? '⬆️' : (log.type === 'pay' ? '💰' : '⬇️');
+            
             logHtml += `
                 <div class="log-entry ${cssClass}">
-                    <strong>${log.type === 'out' ? '⬆️ خروج' : '⬇️ رجوع'}</strong> | 
+                    <strong>${icon}</strong> | 
                     ${log.date} - ${log.time} <br>
                     ${log.note || ''}
                 </div>
@@ -583,12 +691,12 @@ function submitReturn() {
     }
 }
 
-// إغلاق النافذة عند النقر خارجها
+// إغلاق النوافذ عند النقر خارجها
 window.onclick = function(event) {
-    const modal = document.getElementById('returnModal');
-    if (event.target == modal) {
-        closeReturnModal();
-    }
+    const modalReturn = document.getElementById('returnModal');
+    const modalPay = document.getElementById('paymentModal');
+    if (event.target == modalReturn) closeReturnModal();
+    if (event.target == modalPay) closePaymentModal();
 }
 
 function stopCounter(id) {
@@ -638,11 +746,15 @@ function printBill(id) {
 
     const grandTotal = daysPassed * dailyTotal;
     const remaining = grandTotal - s.paid;
+    
+    // إضافة الملاحظات للفاتورة
+    const noteHtml = s.customerNote ? `<p>ملاحظات: ${s.customerNote}</p>` : '';
 
     const printContent = `
         <div style="direction: rtl; font-family: 'Cairo'; padding: 20px; text-align: center; border: 2px solid #333;">
             <h2>كشف حساب مواد</h2>
             <p>العميل: ${s.customerName}</p>
+            ${noteHtml}
             <p>التاريخ: ${new Date().toLocaleDateString('en-IQ')}</p>
             <p>عدد الأيام: ${daysPassed}</p>
             <table style="width:100%; border-collapse:collapse; margin-top:10px;">
