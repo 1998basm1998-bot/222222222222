@@ -207,7 +207,7 @@ th {
 .btn-stop { background-color: #34495e; }
 .btn-print { background-color: #3498db; }
 .btn-return { background-color: #8e44ad; }
-.btn-pay { background-color: #27ae60; } /* زر سند القبض بلون أخضر مميز */
+.btn-pay { background-color: #27ae60; }
 .btn-add { background-color: #27ae60; padding: 5px 15px; font-size: 18px; }
 .btn-backup { background-color: #8e44ad; width: 100%; margin-top: 10px;}
 
@@ -297,7 +297,7 @@ th {
 }
 .log-out { border-color: #e74c3c; } 
 .log-in { border-color: #27ae60; }
-.log-pay { border-color: #f1c40f; background: #fffbe6; } /* تنسيق لون سجل الدفع */
+.log-pay { border-color: #f1c40f; background: #fffbe6; }
 
 @media print {
     .tabs, .action-btn, .btn-sm, .search-box, .stats-card, .btn-add {
