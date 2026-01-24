@@ -28,6 +28,7 @@ window.onload = function() {
     renderCustomerList();
     renderProductList();
     renderRecords();
+    updateProfitDisplay(); // تحديث الأرباح عند الفتح
     
     // تأكد من تحميل صف أول للسلع عند الفتح
     if(document.getElementById('productsContainer')) {
@@ -323,6 +324,7 @@ function saveSale() {
         items: items,
         agreedDays: days,
         paid: Number(paid),
+        discount: editId ? (sales.find(s=>s.id==editId).discount || 0) : 0,
         startDate: date,
         isActive: editId ? (sales.find(s=>s.id==editId).isActive) : true,
         stopDate: editId ? (sales.find(s=>s.id==editId).stopDate) : null,
@@ -348,6 +350,7 @@ function saveSale() {
 
     localStorage.setItem('sales', JSON.stringify(sales));
     renderRecords();
+    updateProfitDisplay();
     openTab('records');
 }
 
@@ -440,7 +443,8 @@ function renderRecords() {
         });
 
         const grandTotal = daysPassed * dailyTotal;
-        const moneyRemaining = grandTotal - s.paid;
+        const discountVal = s.discount || 0;
+        const moneyRemaining = grandTotal - s.paid - discountVal;
         totalDebt += moneyRemaining;
 
         let alertHtml = '';
@@ -453,6 +457,7 @@ function renderRecords() {
             : '<span style="color:red; font-weight:bold">(مغلق)</span>';
             
         const noteHtml = s.customerNote ? `<br><small style="color:gray; font-style:italic">📝 ${s.customerNote}</small>` : '';
+        const discountHtml = discountVal > 0 ? `<br>خصم: <b style="color:orange">${formatCurrency(discountVal)}</b>` : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -467,7 +472,8 @@ function renderRecords() {
                 <div style="margin-top:5px; font-size:12px; border-top:2px solid #eee; padding-top:5px;">
                     المدة: ${daysPassed} يوم ${alertHtml} <br>
                     الحساب: <b>${formatCurrency(grandTotal)}</b> <br>
-                    الواصل: <b style="color:green">${formatCurrency(s.paid)}</b><br>
+                    الواصل: <b style="color:green">${formatCurrency(s.paid)}</b>
+                    ${discountHtml}<br>
                     <span style="color:red; font-weight:bold; font-size:14px;">المتبقي (دين): ${formatCurrency(moneyRemaining)}</span>
                 </div>
             </td>
@@ -487,9 +493,11 @@ function renderRecords() {
 
     const debtDisplay = document.getElementById('totalDebtDisplay');
     if(debtDisplay) debtDisplay.innerText = formatCurrency(totalDebt);
+    
+    updateProfitDisplay();
 }
 
-// ----------------- سند القبض -----------------
+// ----------------- سند القبض والأرباح -----------------
 let currentPaymentSaleId = null;
 
 function openPaymentModal(id) {
@@ -504,23 +512,27 @@ function openPaymentModal(id) {
     let dailyTotal = 0;
     s.items.forEach(item => dailyTotal += (item.qty * item.price));
     const grandTotal = daysPassed * dailyTotal;
-    const remaining = grandTotal - s.paid;
+    const discountVal = s.discount || 0;
+    const remaining = grandTotal - s.paid - discountVal;
 
     document.getElementById('payCustomerName').textContent = s.customerName;
     document.getElementById('payTotalAmount').textContent = formatCurrency(grandTotal);
     document.getElementById('payTotalPaid').textContent = formatCurrency(s.paid);
+    document.getElementById('payTotalDiscount').textContent = formatCurrency(discountVal);
     document.getElementById('payRemaining').textContent = formatCurrency(remaining);
     
     document.getElementById('newPaymentInput').value = '';
+    document.getElementById('newDiscountInput').value = '';
     
     const logDiv = document.getElementById('paymentLogDisplay');
     logDiv.innerHTML = '';
     if(s.logs) {
         s.logs.slice().reverse().forEach(log => {
-            if(log.type === 'pay') {
+            if(log.type === 'pay' || log.type === 'discount') {
+                const isDiscount = log.type === 'discount';
                 logDiv.innerHTML += `
-                    <div class="log-entry" style="border-right-color: #27ae60;">
-                        💰 <strong>قبض:</strong> ${log.note} <br>
+                    <div class="log-entry" style="border-right-color: ${isDiscount ? '#e67e22' : '#27ae60'};">
+                        <strong>${isDiscount ? '🏷️ خصم' : '💰 قبض'}:</strong> ${log.note} <br>
                         <small>${log.date} - ${log.time}</small>
                     </div>
                 `;
@@ -539,31 +551,96 @@ function closePaymentModal() {
 function submitPayment() {
     if (!currentPaymentSaleId) return;
     
-    const input = document.getElementById('newPaymentInput');
-    const amount = parseFloat(removeCommas(input.value));
+    const payInput = document.getElementById('newPaymentInput');
+    const discountInput = document.getElementById('newDiscountInput');
     
-    if (!amount || amount <= 0) return alert('الرجاء إدخال مبلغ صحيح');
+    const amount = parseFloat(removeCommas(payInput.value)) || 0;
+    const discount = parseFloat(removeCommas(discountInput.value)) || 0;
+    
+    if (amount <= 0 && discount <= 0) return alert('الرجاء إدخال مبلغ دفع أو مبلغ خصم');
     
     const sale = sales.find(s => s.id === currentPaymentSaleId);
     if (!sale) return;
 
-    sale.paid = (Number(sale.paid) || 0) + amount;
-    
     const now = new Date();
-    const logEntry = {
-        type: 'pay',
-        date: now.toLocaleDateString('en-IQ'),
-        time: now.toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true}),
-        note: `تم دفع مبلغ: ${formatCurrency(amount)}`
-    };
-    
-    if(!sale.logs) sale.logs = [];
-    sale.logs.push(logEntry);
+    const dateStr = now.toLocaleDateString('en-IQ');
+    const timeStr = now.toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true});
+
+    // معالجة الدفع
+    if (amount > 0) {
+        sale.paid = (Number(sale.paid) || 0) + amount;
+        if(!sale.logs) sale.logs = [];
+        sale.logs.push({
+            type: 'pay',
+            date: dateStr,
+            time: timeStr,
+            note: `تم دفع مبلغ: ${formatCurrency(amount)}`
+        });
+    }
+
+    // معالجة الخصم
+    if (discount > 0) {
+        sale.discount = (Number(sale.discount) || 0) + discount;
+        if(!sale.logs) sale.logs = [];
+        sale.logs.push({
+            type: 'discount',
+            date: dateStr,
+            time: timeStr,
+            note: `تم خصم مبلغ: ${formatCurrency(discount)}`
+        });
+    }
     
     localStorage.setItem('sales', JSON.stringify(sales));
-    alert('تم تسجيل الدفعة بنجاح');
+    alert('تم الحفظ بنجاح');
     closePaymentModal();
     renderRecords();
+    updateProfitDisplay();
+}
+
+function updateProfitDisplay() {
+    const range = document.getElementById('profitRange') ? document.getElementById('profitRange').value : 'today';
+    let totalProfit = 0;
+    const now = new Date();
+    now.setHours(0,0,0,0);
+
+    sales.forEach(s => {
+        if(s.logs) {
+            s.logs.forEach(log => {
+                if(log.type === 'pay') {
+                    // استخراج التاريخ من السجل ومقارنته
+                    // نفترض أن التاريخ مخزن بشكل متوافق أو نستخدم التاريخ الحالي إذا كان الدفع الآن
+                    // للتبسيط والموثوقية سنستخدم مقارنة وقت تقريبية إذا كان التاريخ نصاً
+                    const logDateParts = log.date.split('/'); // Assuming D/M/YYYY or similar
+                    let logDateObj = new Date(log.date);
+                    
+                    // محاولة تحسين التوافق مع التواريخ
+                    if(isNaN(logDateObj.getTime()) && logDateParts.length === 3) {
+                         // Swap to MM/DD/YYYY if standard fail
+                         logDateObj = new Date(`${logDateParts[1]}/${logDateParts[0]}/${logDateParts[2]}`);
+                    }
+                    
+                    if (!isNaN(logDateObj.getTime())) {
+                        const diffTime = now - logDateObj;
+                        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                        
+                        let include = false;
+                        const payAmount = parseFloat(removeCommas(log.note.split(':')[1])) || 0;
+
+                        if (range === 'today' && diffDays === 0) include = true;
+                        else if (range === '2days' && diffDays <= 1) include = true; // today + yesterday
+                        else if (range === 'week' && diffDays <= 7) include = true;
+                        else if (range === 'month' && diffDays <= 30) include = true;
+                        else if (range === 'all') include = true;
+
+                        if(include) totalProfit += payAmount;
+                    }
+                }
+            });
+        }
+    });
+
+    const display = document.getElementById('profitDisplayValue');
+    if(display) display.innerText = formatCurrency(totalProfit);
 }
 
 // ----------------- إرجاع المواد -----------------
@@ -621,8 +698,13 @@ function openReturnModal(id) {
     let logHtml = '<h4>سجل الحركات:</h4>';
     if(sale.logs && sale.logs.length > 0) {
         sale.logs.slice().reverse().forEach(log => {
-            const cssClass = log.type === 'out' ? 'log-out' : (log.type === 'pay' ? 'log-pay' : 'log-in');
-            const icon = log.type === 'out' ? '⬆️' : (log.type === 'pay' ? '💰' : '⬇️');
+            let cssClass = '';
+            let icon = '';
+            
+            if (log.type === 'out') { cssClass = 'log-out'; icon = '⬆️'; }
+            else if (log.type === 'pay') { cssClass = 'log-pay'; icon = '💰'; }
+            else if (log.type === 'discount') { cssClass = 'log-pay'; icon = '🏷️'; } // Discount same style as pay
+            else { cssClass = 'log-in'; icon = '⬇️'; }
             
             logHtml += `
                 <div class="log-entry ${cssClass}">
@@ -752,9 +834,11 @@ function printBill(id) {
     });
 
     const grandTotal = daysPassed * dailyTotal;
-    const remaining = grandTotal - s.paid;
+    const discountVal = s.discount || 0;
+    const remaining = grandTotal - s.paid - discountVal;
     
     const noteHtml = s.customerNote ? `<p>ملاحظات: ${s.customerNote}</p>` : '';
+    const discountHtml = discountVal > 0 ? `<p>خصم: ${formatCurrency(discountVal)}</p>` : '';
 
     const printContent = `
         <div style="direction: rtl; font-family: 'Cairo'; padding: 20px; text-align: center; border: 2px solid #333;">
@@ -777,6 +861,7 @@ function printBill(id) {
             <br>
             <h3>المجموع الكلي: ${formatCurrency(grandTotal)}</h3>
             <p>الواصل: ${formatCurrency(s.paid)}</p>
+            ${discountHtml}
             <h2 style="border:2px solid black; padding:5px;">الباقي: ${formatCurrency(remaining)}</h2>
         </div>
     `;
