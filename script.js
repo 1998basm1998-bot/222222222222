@@ -280,8 +280,9 @@ function saveSale() {
             items.push({
                 id: prodSelect.value,
                 name: prodSelect.options[prodSelect.selectedIndex].text,
-                qty: qty,
-                price: price
+                qty: Number(qty),
+                price: price,
+                returnedQty: 0 // حقل جديد لتتبع الإرجاع
             });
         }
     });
@@ -289,6 +290,14 @@ function saveSale() {
     if (hasError || items.length === 0) return alert('أكمل بيانات السلع');
 
     const custObj = customers.find(c => c.id == custId);
+
+    // تسجيل سجل حركة الخروج الأولية
+    const initialLog = {
+        type: 'out',
+        date: date,
+        time: new Date().toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true}),
+        note: 'خروج مواد (بدء العملية)'
+    };
 
     const saleData = {
         id: editId ? Number(editId) : Date.now(),
@@ -299,17 +308,25 @@ function saveSale() {
         paid: paid,
         startDate: date,
         isActive: editId ? (sales.find(s=>s.id==editId).isActive) : true,
-        stopDate: editId ? (sales.find(s=>s.id==editId).stopDate) : null
+        stopDate: editId ? (sales.find(s=>s.id==editId).stopDate) : null,
+        logs: editId ? (sales.find(s=>s.id==editId).logs || []) : [initialLog]
     };
 
     if (editId) {
         const index = sales.findIndex(s => s.id == editId);
+        // الحفاظ على الكميات المرجعة سابقاً عند التعديل
+        const oldItems = sales[index].items;
+        saleData.items.forEach(newItem => {
+            const oldItem = oldItems.find(oi => oi.id === newItem.id);
+            if(oldItem) newItem.returnedQty = oldItem.returnedQty;
+        });
+        
         sales[index] = saleData;
         alert('تم التعديل بنجاح');
         cancelEdit();
     } else {
         sales.push(saleData);
-        alert('تم الحفظ وبدأ العداد');
+        alert('تم الحفظ وخروج المواد');
         resetSaleForm();
     }
 
@@ -362,12 +379,12 @@ function editSale(id) {
 function cancelEdit() {
     document.getElementById('salesTitle').innerText = 'عملية جديدة';
     document.getElementById('editingSaleId').value = '';
-    document.getElementById('saveBtn').innerText = 'حفظ العملية';
+    document.getElementById('saveBtn').innerText = 'حفظ وخروج المواد';
     document.getElementById('cancelEditBtn').style.display = 'none';
     resetSaleForm();
 }
 
-// السجلات
+// السجلات وإدارة الإرجاع
 function renderRecords() {
     const tbody = document.getElementById('recordsTableBody');
     const searchInput = document.getElementById('searchInput');
@@ -390,45 +407,61 @@ function renderRecords() {
         let dailyTotal = 0;
         let itemsHtml = '';
         
-        const itemsList = s.items || [{name: s.productName, qty: s.qty, price: s.pricePerDay}];
+        const itemsList = s.items || [];
+        let allReturned = true;
 
         itemsList.forEach(item => {
             const itemDaily = item.qty * item.price;
             dailyTotal += itemDaily;
-            itemsHtml += `<div><small>• ${item.name} (${item.qty}x${formatCurrency(item.price)})</small></div>`;
+            
+            const returned = item.returnedQty || 0;
+            const remaining = item.qty - returned;
+            
+            if (remaining > 0) allReturned = false;
+
+            // تنسيق عرض المادة: الاسم (كلي | متبقي)
+            itemsHtml += `
+            <div style="border-bottom:1px dashed #eee; padding:4px 0;">
+                <span style="font-weight:bold">${item.name}</span>
+                <br>
+                <small>أخذ: ${item.qty} | <span style="color:#e67e22">باقي عنده: ${remaining}</span> | رجع: ${returned}</small>
+            </div>`;
         });
 
         const grandTotal = daysPassed * dailyTotal;
-        const remaining = grandTotal - s.paid;
-        totalDebt += remaining;
+        const moneyRemaining = grandTotal - s.paid;
+        totalDebt += moneyRemaining;
 
         let alertHtml = '';
         if (s.isActive && daysPassed > s.agreedDays) {
             alertHtml = `<br><span class="alert-overdue">⚠️ تجاوز ${daysPassed - s.agreedDays} يوم</span>`;
         }
+        
+        // إذا تم إرجاع كل المواد، نعتبر السجل مكتمل (اختياري، حالياً يظل نشطاً للإيجار)
+        const statusBadge = s.isActive 
+            ? '<span style="color:green; font-weight:bold;">(جاري)</span>' 
+            : '<span style="color:red; font-weight:bold">(مغلق)</span>';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
                 <strong>${s.customerName}</strong><br>
                 <small style="color:#7f8c8d">${new Date(s.startDate).toLocaleDateString('en-IQ')}</small>
+                <div style="margin-top:5px;">${statusBadge}</div>
             </td>
-            <td style="text-align:right;">
+            <td style="text-align:right; max-width:300px;">
                 ${itemsHtml}
-                <div style="margin-top:5px; font-size:12px; color:#2980b9;">
-                    المدة: ${daysPassed} يوم ${alertHtml}
-                    ${!s.isActive ? '<span style="color:red; font-weight:bold">(مغلق)</span>' : ''}
+                <div style="margin-top:5px; font-size:12px; border-top:2px solid #eee; padding-top:5px;">
+                    المدة: ${daysPassed} يوم ${alertHtml} <br>
+                    الحساب: <b>${formatCurrency(grandTotal)}</b> (واصل: ${formatCurrency(s.paid)}) <br>
+                    <span style="color:red">المطلوب: ${formatCurrency(moneyRemaining)}</span>
                 </div>
             </td>
             <td>
-                <strong>${formatCurrency(grandTotal)}</strong><br>
-                <small style="color:green">واصل: ${formatCurrency(s.paid)}</small><br>
-                <small style="color:red; font-weight:bold;">باقي: ${formatCurrency(remaining)}</small>
-            </td>
-            <td>
-                ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">⏹</button>` : ''}
+                <button class="btn-sm btn-return" onclick="openReturnModal(${s.id})">↩️ إرجاع</button>
                 <button class="btn-sm btn-print" onclick="printBill(${s.id})">🖨</button>
                 <button class="btn-sm btn-edit" onclick="editSale(${s.id})">✏️</button>
+                ${s.isActive ? `<button class="btn-sm btn-stop" onclick="stopCounter(${s.id})">⏹ إنهاء</button>` : ''}
                 <button class="btn-sm btn-delete" onclick="deleteSale(${s.id})">🗑</button>
             </td>
         `;
@@ -439,8 +472,127 @@ function renderRecords() {
     if(debtDisplay) debtDisplay.innerText = formatCurrency(totalDebt);
 }
 
+// نافذة الإرجاع
+let currentReturnSaleId = null;
+
+function openReturnModal(id) {
+    currentReturnSaleId = id;
+    const sale = sales.find(s => s.id === id);
+    const modalBody = document.getElementById('returnModalBody');
+    const logDisplay = document.getElementById('returnLogDisplay');
+    
+    // بناء نموذج الإرجاع
+    let html = `<p>العميل: <strong>${sale.customerName}</strong></p><table style="width:100%"><tr><th>المادة</th><th>باقي عنده</th><th>الكمية المرجعة الآن</th></tr>`;
+    
+    sale.items.forEach((item, index) => {
+        const remaining = item.qty - (item.returnedQty || 0);
+        if (remaining > 0) {
+            html += `
+                <tr>
+                    <td>${item.name}</td>
+                    <td style="text-align:center; color:#e67e22; font-weight:bold;">${remaining}</td>
+                    <td>
+                        <input type="number" id="return_qty_${index}" 
+                               min="0" max="${remaining}" placeholder="0" 
+                               style="width:80px; text-align:center;">
+                    </td>
+                </tr>
+            `;
+        }
+    });
+    
+    html += `</table>`;
+    
+    // زر الحفظ
+    html += `<button class="action-btn" onclick="submitReturn()" style="margin-top:15px;">حفظ الإرجاع وتسجيل الوقت</button>`;
+    
+    if(sale.items.every(i => (i.qty - (i.returnedQty||0)) <= 0)) {
+        html = `<p style="text-align:center; color:green; font-weight:bold;">تم إرجاع جميع المواد بالكامل لهذا العميل.</p>`;
+    }
+
+    modalBody.innerHTML = html;
+    
+    // عرض سجل الحركات
+    let logHtml = '<h4>سجل الحركات:</h4>';
+    if(sale.logs && sale.logs.length > 0) {
+        sale.logs.slice().reverse().forEach(log => {
+            const cssClass = log.type === 'out' ? 'log-out' : 'log-in';
+            logHtml += `
+                <div class="log-entry ${cssClass}">
+                    <strong>${log.type === 'out' ? '⬆️ خروج' : '⬇️ رجوع'}</strong> | 
+                    ${log.date} - ${log.time} <br>
+                    ${log.note || ''}
+                </div>
+            `;
+        });
+    } else {
+        logHtml += '<p>لا يوجد سجلات سابقة</p>';
+    }
+    logDisplay.innerHTML = logHtml;
+
+    document.getElementById('returnModal').style.display = "block";
+}
+
+function closeReturnModal() {
+    document.getElementById('returnModal').style.display = "none";
+    currentReturnSaleId = null;
+}
+
+function submitReturn() {
+    if (!currentReturnSaleId) return;
+    
+    const sale = sales.find(s => s.id === currentReturnSaleId);
+    let anyReturn = false;
+    let logNote = '';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IQ');
+    const timeStr = now.toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit', hour12: true});
+
+    sale.items.forEach((item, index) => {
+        const input = document.getElementById(`return_qty_${index}`);
+        if (input) {
+            const val = parseInt(input.value) || 0;
+            if (val > 0) {
+                const remaining = item.qty - (item.returnedQty || 0);
+                if (val > remaining) {
+                    alert(`لا يمكن إرجاع كمية أكثر من المتبقي للمادة: ${item.name}`);
+                    return;
+                }
+                item.returnedQty = (item.returnedQty || 0) + val;
+                logNote += `• ${item.name}: ${val} | `;
+                anyReturn = true;
+            }
+        }
+    });
+
+    if (anyReturn) {
+        if (!sale.logs) sale.logs = [];
+        sale.logs.push({
+            type: 'in',
+            date: dateStr,
+            time: timeStr,
+            note: 'رجع مواد: ' + logNote
+        });
+        
+        localStorage.setItem('sales', JSON.stringify(sales));
+        alert('تم تسجيل الإرجاع بنجاح');
+        closeReturnModal();
+        renderRecords();
+    } else {
+        alert('الرجاء إدخال كمية لإرجاعها');
+    }
+}
+
+// إغلاق النافذة عند النقر خارجها
+window.onclick = function(event) {
+    const modal = document.getElementById('returnModal');
+    if (event.target == modal) {
+        closeReturnModal();
+    }
+}
+
 function stopCounter(id) {
-    if(confirm('هل تريد إيقاف العداد وإنهاء التأجير؟')) {
+    if(confirm('هل تريد إيقاف العداد وإنهاء التأجير وحساب الفاتورة النهائية؟')) {
         const sale = sales.find(s => s.id === id);
         sale.isActive = false;
         sale.stopDate = new Date().toISOString();
@@ -466,15 +618,18 @@ function printBill(id) {
 
     let itemsHtml = '';
     let dailyTotal = 0;
-    const itemsList = s.items || [{name: s.productName, qty: s.qty, price: s.pricePerDay}];
+    const itemsList = s.items || [];
     
     itemsList.forEach(item => {
         const itemDaily = item.qty * item.price;
         dailyTotal += itemDaily;
+        const returned = item.returnedQty || 0;
+        const remaining = item.qty - returned;
+        
         itemsHtml += `
             <tr>
                 <td style="border:1px solid #333; padding:5px;">${item.name}</td>
-                <td style="border:1px solid #333; padding:5px;">${item.qty}</td>
+                <td style="border:1px solid #333; padding:5px;">${item.qty} (باقي: ${remaining})</td>
                 <td style="border:1px solid #333; padding:5px;">${formatCurrency(item.price)}</td>
                 <td style="border:1px solid #333; padding:5px;">${formatCurrency(itemDaily * daysPassed)}</td>
             </tr>
@@ -486,10 +641,10 @@ function printBill(id) {
 
     const printContent = `
         <div style="direction: rtl; font-family: 'Cairo'; padding: 20px; text-align: center; border: 2px solid #333;">
-            <h2>فاتورة تأجير</h2>
+            <h2>كشف حساب مواد</h2>
             <p>العميل: ${s.customerName}</p>
             <p>التاريخ: ${new Date().toLocaleDateString('en-IQ')}</p>
-            <p>عدد الأيام المحتسبة: ${daysPassed}</p>
+            <p>عدد الأيام: ${daysPassed}</p>
             <table style="width:100%; border-collapse:collapse; margin-top:10px;">
                 <thead>
                     <tr style="background:#eee;">
