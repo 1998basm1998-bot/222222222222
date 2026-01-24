@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة التأجير والديون المطور</title>
+    <title>نظام إدارة التأجير والمواد</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -45,7 +45,7 @@
         </div>
 
         <div class="form-group">
-            <label>السلع:</label>
+            <label>السلع (خروج مواد):</label>
             <div id="productsContainer"></div>
             <button type="button" class="btn-sm btn-add" onclick="addProductRow()">+ إضافة سلعة أخرى</button>
         </div>
@@ -76,11 +76,11 @@
         </div>
 
         <div class="form-group">
-            <label>تاريخ البدء:</label>
+            <label>تاريخ الخروج:</label>
             <input type="date" id="saleDate">
         </div>
 
-        <button class="action-btn" onclick="saveSale()" id="saveBtn">حفظ العملية</button>
+        <button class="action-btn" onclick="saveSale()" id="saveBtn">حفظ وخروج المواد</button>
         <button class="btn-sm btn-stop" onclick="cancelEdit()" id="cancelEditBtn" style="display:none; width:100%; margin-top:5px; padding:10px;">إلغاء التعديل</button>
     </div>
 
@@ -113,8 +113,7 @@
                 <thead>
                     <tr>
                         <th>العميل</th>
-                        <th>تفاصيل السلع</th>
-                        <th>الحساب</th>
+                        <th>تفاصيل المواد والحساب</th>
                         <th>إجراءات</th>
                     </tr>
                 </thead>
@@ -124,6 +123,15 @@
         
         <button class="btn-sm btn-backup" onclick="exportData()">💾 تحميل نسخة احتياطية للبيانات</button>
     </div>
+</div>
+
+<div id="returnModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeReturnModal()">&times;</span>
+    <h3>إرجاع مواد (تنزيل من العميل)</h3>
+    <div id="returnModalBody"></div>
+    <div id="returnLogDisplay" style="margin-top:15px; max-height:150px; overflow-y:auto; border-top:1px solid #eee; padding-top:10px;"></div>
+  </div>
 </div>
 
 <script src="script.js"></script>
