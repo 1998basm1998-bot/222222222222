@@ -282,3 +282,19 @@ th {
 }
 .log-out { border-color: #e74c3c; } /* أحمر للخروج */
 .log-in { border-color: #27ae60; } /* أخضر للرجوع */
+/* ... الكود السابق كما هو ... */
+
+.btn-pay { background-color: #27ae60; } /* زر سند القبض بلون أخضر مميز */
+textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 16px;
+    font-family: 'Cairo', sans-serif;
+    background-color: #f9f9f9;
+    resize: vertical;
+    min-height: 80px;
+    margin-bottom: 15px;
+}
