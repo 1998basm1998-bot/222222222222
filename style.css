@@ -192,6 +192,7 @@ th {
 .btn-delete { background-color: #e74c3c; }
 .btn-stop { background-color: #34495e; }
 .btn-print { background-color: #3498db; }
+.btn-return { background-color: #8e44ad; } /* زر الإرجاع الجديد */
 .btn-add { background-color: #27ae60; padding: 5px 15px; font-size: 18px; }
 .btn-backup { background-color: #8e44ad; width: 100%; margin-top: 10px;}
 
@@ -230,3 +231,54 @@ th {
     margin-bottom: 15px;
     border: 2px solid var(--primary-color);
 }
+
+/* Modal Styles - تنسيقات النافذة المنبثقة */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 2000; 
+    left: 0;
+    top: 0;
+    width: 100%; 
+    height: 100%; 
+    overflow: auto; 
+    background-color: rgba(0,0,0,0.4); 
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 10% auto; 
+    padding: 20px;
+    border: 1px solid #888;
+    width: 90%;
+    max-width: 500px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    animation: fadeIn 0.3s;
+}
+
+.close {
+    color: #aaa;
+    float: left;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover,
+.close:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.log-entry {
+    background: #f8f9fa;
+    padding: 8px;
+    margin-bottom: 5px;
+    border-right: 3px solid #3498db;
+    font-size: 12px;
+}
+.log-out { border-color: #e74c3c; } /* أحمر للخروج */
+.log-in { border-color: #27ae60; } /* أخضر للرجوع */
