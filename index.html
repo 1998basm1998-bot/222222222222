@@ -105,6 +105,18 @@
     </div>
 
     <div id="records" class="tab-content">
+        <div class="profit-container">
+            <h3>💰 تقرير الأرباح (المقبوضات)</h3>
+            <select id="profitRange" class="profit-filter" onchange="updateProfitDisplay()">
+                <option value="today">أرباح اليوم</option>
+                <option value="2days">آخر يومين</option>
+                <option value="week">هذا الأسبوع</option>
+                <option value="month">هذا الشهر</option>
+                <option value="all">كل الأوقات</option>
+            </select>
+            <h1 id="profitDisplayValue" style="margin: 0;">0 د.ع</h1>
+        </div>
+
         <div class="stats-card">
             <h3>إجمالي الديون (المتبقي)</h3>
             <h1 id="totalDebtDisplay" style="margin: 0; color: #f1c40f;">0 د.ع</h1>
@@ -146,15 +158,21 @@
           <p style="margin: 5px 0;">العميل: <strong id="payCustomerName"></strong></p>
           <p style="margin: 5px 0;">إجمالي الحساب: <strong id="payTotalAmount"></strong></p>
           <p style="margin: 5px 0;">مجموع الواصل سابقاً: <strong id="payTotalPaid" style="color: green;"></strong></p>
+          <p style="margin: 5px 0;">إجمالي الخصم: <strong id="payTotalDiscount" style="color: orange;"></strong></p>
           <p style="margin: 5px 0;">المتبقي (الديون): <strong id="payRemaining" style="color: red; font-size: 1.2em;"></strong></p>
       </div>
   
       <div class="form-group">
-          <label>المبلغ المستلم الآن (دينار):</label>
+          <label>المبلغ المستلم (دينار):</label>
           <input type="text" id="newPaymentInput" placeholder="أدخل المبلغ" oninput="formatInputCurrency(this)" style="font-size: 18px; font-weight: bold; text-align: center; border: 2px solid #27ae60;">
       </div>
+      
+      <div class="form-group">
+          <label>خصم من المبلغ (اختياري):</label>
+          <input type="text" id="newDiscountInput" placeholder="أدخل مبلغ الخصم" oninput="formatInputCurrency(this)" style="font-size: 16px; text-align: center; border: 2px solid #e67e22;">
+      </div>
   
-      <button class="action-btn" onclick="submitPayment()" style="background: #27ae60;">حفظ الدفعة</button>
+      <button class="action-btn" onclick="submitPayment()" style="background: #27ae60;">حفظ السند والخصم</button>
       
       <div id="paymentLogDisplay" style="margin-top:15px; max-height:150px; overflow-y:auto; border-top:1px solid #eee; padding-top:10px;"></div>
     </div>
